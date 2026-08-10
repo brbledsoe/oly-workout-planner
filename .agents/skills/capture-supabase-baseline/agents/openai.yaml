@@ -1,0 +1,4 @@
+interface:
+  display_name: "Capture Supabase Baseline"
+  short_description: "Import and verify the live database baseline"
+  default_prompt: "Use $capture-supabase-baseline to recover and verify the live Supabase schema."

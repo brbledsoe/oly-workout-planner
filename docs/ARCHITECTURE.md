@@ -79,3 +79,14 @@ supabase/
 tests/         behavioral and scientific invariants
 docs/          durable project decisions
 ```
+
+## Deployment boundary
+
+The Vue/Vite bundle is built in a multi-stage container and served by Caddy on Railway. Caddy owns
+the HTTP health endpoint and SPA history fallback; it does not contain application or scientific
+logic. Supabase owns authentication and persistence. Only the public project URL and publishable key
+cross into the browser bundle.
+
+The live Supabase migration history currently predates the repository baseline. Until that baseline
+is captured and reviewed, the live database is authoritative external state and the placeholder
+files under `supabase/migrations` must not be applied.

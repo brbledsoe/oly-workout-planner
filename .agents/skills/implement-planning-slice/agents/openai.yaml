@@ -1,0 +1,4 @@
+interface:
+  display_name: "Implement Planning Slice"
+  short_description: "Build one complete planner workflow slice"
+  default_prompt: "Use $implement-planning-slice to build this planner feature end to end."

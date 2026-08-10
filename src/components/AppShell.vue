@@ -1,7 +1,21 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
-import { RouterLink } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const router = useRouter()
+const accountLabel = computed(() => auth.user?.email ?? 'Signed in')
+
+async function signOut() {
+  await auth.signOut()
+  if (!auth.isAuthenticated) {
+    await router.push('/login')
+  }
+}
 </script>
 
 <template>
@@ -25,10 +39,22 @@ import { RouterLink } from 'vue-router'
           <Button as-child label="Planner" severity="secondary" text size="small">
             <RouterLink to="/">Planner</RouterLink>
           </Button>
+          <Button as-child label="Workouts" severity="secondary" text size="small">
+            <RouterLink to="/workouts">Workouts</RouterLink>
+          </Button>
+          <Button as-child label="Program" severity="secondary" text size="small">
+            <RouterLink to="/program">Program</RouterLink>
+          </Button>
           <Button as-child label="Model" severity="secondary" text size="small">
             <RouterLink to="/model">Model</RouterLink>
           </Button>
-          <Tag severity="info" value="Skeleton" />
+          <template v-if="auth.isAuthenticated">
+            <Tag severity="success" :value="accountLabel" />
+            <Button label="Sign out" severity="secondary" outlined size="small" @click="signOut" />
+          </template>
+          <Button v-else as-child label="Sign in" size="small">
+            <RouterLink to="/login">Sign in</RouterLink>
+          </Button>
         </nav>
       </div>
     </header>

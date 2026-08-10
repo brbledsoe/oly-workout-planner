@@ -63,3 +63,22 @@ Run `npm run check` before publishing changes.
 
 Keep the developer surface small. Prefer stable ids, explicit unions and short definitions over
 large nested objects with ambiguous names.
+
+## Repository skills
+
+Codex discovers project workflows under `.agents/skills`:
+
+- `$evolve-training-domain` for domain, prescription and scientific-model changes.
+- `$implement-planning-slice` for an end-to-end planner feature across application layers.
+- `$capture-supabase-baseline` for verified live-schema and migration recovery.
+- `$wayfinder` for explicitly invoked, multi-session decision mapping of large, foggy efforts.
+- `$setup-matt-pocock-skills` to configure Wayfinder's issue tracker and domain-doc conventions.
+
+Wayfinder's imported `$research`, `$prototype`, `$grilling` and `$domain-modeling` skills resolve
+its decision-ticket types. Their upstream source and update hashes are recorded in
+`skills-lock.json`.
+
+Keep each skill focused on one repeatable workflow. Put durable repository rules in this file,
+workflow instructions in `SKILL.md`, detailed supporting material in `references/`, deterministic
+utilities in `scripts/`, and output templates in `assets/`. Add resources only when the workflow
+actually needs them, and validate every changed skill with the skill-creator validator.

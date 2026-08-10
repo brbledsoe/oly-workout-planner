@@ -1,0 +1,4 @@
+interface:
+  display_name: "Evolve Training Domain"
+  short_description: "Make safe, traceable training model changes"
+  default_prompt: "Use $evolve-training-domain to implement this domain or sports-science change safely."

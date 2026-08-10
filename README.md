@@ -27,6 +27,11 @@ The app works as a local skeleton without Supabase credentials. To connect the e
 `oly-workout-tracker` project, place its project URL and publishable client key in `.env.local`.
 Never put a service-role key in this application.
 
+Authenticated application routes are available at `/workouts` and `/program`. Unauthenticated
+visitors are sent to `/login`, with their intended destination preserved. Email/password sign-in
+works through Supabase Auth; Google sign-in additionally requires a configured Google provider and
+matching redirect URLs in the Supabase dashboard.
+
 ## Quality checks
 
 ```bash
@@ -34,6 +39,17 @@ npm run check
 ```
 
 This runs linting, TypeScript/Vue checks, behavioral tests and the production build.
+
+## Deployment
+
+Production hosting uses Railway with the repository `Dockerfile`, Caddy SPA fallback and `/health`
+endpoint. Railway must provide these build-time variables:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+
+See [Deployment](docs/DEPLOYMENT.md) for the deployment flow, verification checklist and current
+source-of-truth boundaries.
 
 ## Project documents
 
@@ -52,7 +68,13 @@ The skeleton establishes:
 - separate planned, effective and performed prescription states;
 - eight stable developer-facing scientific lenses;
 - a tested session-adjustment invariant;
-- CI and permanent Codex instructions.
+- CI and permanent Codex instructions;
+- persistent Supabase authentication and protected route foundations;
+- Railway-ready container hosting with client-side routing support.
+
+The live Supabase database already has a substantial schema and migration history. The placeholder
+files in `supabase/migrations` are not an authoritative baseline and must not be applied to the live
+project. Capture and review the verified baseline before making database changes.
 
 Live prototype: <https://oly-workout-planner.brbledsoe-m.chatgpt.site>
 
