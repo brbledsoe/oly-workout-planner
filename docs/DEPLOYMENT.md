@@ -16,6 +16,10 @@ Project: `oly-workout-planner`
 
 Service: `oly-workout-planner`
 
+Public URL: <https://oly-workout-planner-production.up.railway.app>
+
+Current production branch: `brbl/wayfinder`
+
 Health check: `/health`
 
 Required build-time variables:
@@ -27,16 +31,20 @@ Railway rebuilds the frontend when either value changes because Vite embeds `VIT
 compiled browser bundle. The checked-in `railway.json` selects the Dockerfile builder, configures the
 health check and limits restart retries.
 
+GitHub autodeploy is enabled for the current production branch. After this branch is merged, change
+the Railway source branch to `main` so the long-term flow is GitHub `main` to Railway production.
+
 ## Supabase authentication
 
 The application initializes the current Supabase session before mounting and subscribes to auth
 state changes. `/workouts` and `/program` require a session. The login flow preserves a safe local
 redirect target and rejects external redirect values.
 
-Email/password authentication uses the project's existing Supabase Auth configuration. Google OAuth
-requires the Google provider to be enabled separately in Supabase. Add the final Railway origin and
-`<origin>/auth/callback` to the Supabase Auth URL configuration before treating Google sign-in as
-verified.
+Email/password authentication is enabled in the existing Supabase Auth configuration. Google OAuth
+is currently disabled and requires a Google OAuth client plus provider configuration in Supabase.
+Add the Railway origin and
+`https://oly-workout-planner-production.up.railway.app/auth/callback` to the Supabase Auth URL
+configuration before treating Google sign-in as verified.
 
 ## Database source of truth
 

@@ -78,4 +78,6 @@ project. Capture and review the verified baseline before making database changes
 
 Live prototype: <https://oly-workout-planner.brbledsoe-m.chatgpt.site>
 
+Railway app: <https://oly-workout-planner-production.up.railway.app>
+
 Supabase project: <https://supabase.com/dashboard/project/socpekfyoxuutuuqsngr>
