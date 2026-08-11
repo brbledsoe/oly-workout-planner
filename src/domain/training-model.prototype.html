@@ -1,0 +1,1740 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Issue #5 — Training Model Logic Lab</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #1f2933;
+        --muted: #64748b;
+        --line: #dbe3ea;
+        --panel: #ffffff;
+        --soft: #f5f7f9;
+        --accent: #126b62;
+        --accent-soft: #e7f5f2;
+        --warn: #9a5b13;
+        --warn-soft: #fff4dc;
+        --bad: #a33a3a;
+        --bad-soft: #fdecec;
+        --shadow: 0 10px 30px rgba(31, 41, 51, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: #edf1f4;
+        color: var(--ink);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+
+      main {
+        width: min(1240px, calc(100% - 32px));
+        margin: 32px auto 72px;
+      }
+
+      h1,
+      h2,
+      h3,
+      h4,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        margin-bottom: 10px;
+        font-size: clamp(2rem, 5vw, 3.6rem);
+        letter-spacing: -0.045em;
+        line-height: 1.02;
+      }
+
+      h2 {
+        margin-bottom: 12px;
+        font-size: 1.35rem;
+      }
+
+      h3 {
+        margin-bottom: 8px;
+        font-size: 1.05rem;
+      }
+
+      h4 {
+        margin-bottom: 4px;
+        font-size: 0.94rem;
+      }
+
+      .eyebrow {
+        margin-bottom: 10px;
+        color: var(--accent);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .lede {
+        max-width: 920px;
+        color: #43515f;
+        font-size: 1.08rem;
+      }
+
+      .prototype-warning {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 18px;
+        padding: 7px 11px;
+        border: 1px solid #e4b861;
+        border-radius: 999px;
+        background: var(--warn-soft);
+        color: #71410d;
+        font-size: 0.8rem;
+        font-weight: 800;
+      }
+
+      .hero,
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+      }
+
+      .hero {
+        padding: clamp(24px, 5vw, 52px);
+      }
+
+      .panel {
+        padding: 22px;
+      }
+
+      .guardrails,
+      .summary-grid,
+      .cards,
+      .button-row,
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .guardrails {
+        margin-top: 24px;
+      }
+
+      .pill,
+      .state-pill {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 750;
+      }
+
+      .pill {
+        padding: 7px 10px;
+        background: var(--soft);
+        color: #3f4c59;
+      }
+
+      .state-pill {
+        padding: 4px 8px;
+        background: var(--accent-soft);
+        color: #0d5a52;
+      }
+
+      .state-pill.unknown,
+      .state-pill.partial,
+      .state-pill.conditional {
+        background: var(--warn-soft);
+        color: var(--warn);
+      }
+
+      .state-pill.blocked,
+      .state-pill.invalid {
+        background: var(--bad-soft);
+        color: var(--bad);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(260px, 0.7fr) minmax(0, 1.8fr);
+        gap: 18px;
+        margin-top: 18px;
+      }
+
+      .controls {
+        align-self: start;
+        position: sticky;
+        top: 16px;
+      }
+
+      .control-group + .control-group {
+        margin-top: 22px;
+        padding-top: 20px;
+        border-top: 1px solid var(--line);
+      }
+
+      button {
+        appearance: none;
+        border: 1px solid #bdc8d2;
+        border-radius: 10px;
+        background: #fff;
+        color: var(--ink);
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.83rem;
+        font-weight: 720;
+        padding: 9px 11px;
+        text-align: left;
+      }
+
+      button:hover,
+      button:focus-visible {
+        border-color: var(--accent);
+        outline: 3px solid rgba(18, 107, 98, 0.12);
+      }
+
+      button.primary,
+      button[aria-selected="true"] {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: white;
+      }
+
+      button.step-done {
+        border-color: #7abbb4;
+        background: var(--accent-soft);
+        color: #0d5a52;
+      }
+
+      button:disabled {
+        cursor: default;
+        opacity: 0.55;
+      }
+
+      .scenario-panel {
+        margin-top: 14px;
+        padding: 16px;
+        border: 1px solid #cbd6de;
+        border-radius: 12px;
+        background: var(--soft);
+      }
+
+      .scenario-panel p {
+        color: #4f5e6b;
+        font-size: 0.9rem;
+      }
+
+      .scenario-steps {
+        display: grid;
+        gap: 8px;
+      }
+
+      .scenario-steps button::before {
+        content: attr(data-step) ". ";
+        color: var(--accent);
+      }
+
+      .change-callout {
+        margin-bottom: 16px;
+        padding: 13px 15px;
+        border-left: 4px solid var(--accent);
+        border-radius: 8px;
+        background: var(--accent-soft);
+      }
+
+      .change-callout strong {
+        display: block;
+        margin-bottom: 3px;
+      }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .summary-card {
+        padding: 13px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--soft);
+      }
+
+      .summary-card strong {
+        display: block;
+        font-size: 1.45rem;
+      }
+
+      .summary-card span {
+        color: var(--muted);
+        font-size: 0.77rem;
+      }
+
+      .section {
+        margin-top: 18px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+
+      .section:first-of-type {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .card {
+        min-width: 0;
+        padding: 15px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #fff;
+      }
+
+      .card p,
+      .card li,
+      .muted {
+        color: var(--muted);
+        font-size: 0.84rem;
+      }
+
+      .card ul {
+        margin: 8px 0 0;
+        padding-left: 19px;
+      }
+
+      .id {
+        overflow-wrap: anywhere;
+        color: #5c6975;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.72rem;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.82rem;
+      }
+
+      th,
+      td {
+        padding: 9px 8px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: #52616e;
+        font-size: 0.72rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .empty {
+        padding: 22px;
+        border: 1px dashed #becbd5;
+        border-radius: 12px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      .model-option {
+        border-top: 4px solid #a9b5bf;
+      }
+
+      .model-option.recommended {
+        border-top-color: var(--accent);
+      }
+
+      .lineage {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(130px, 1fr));
+        gap: 8px;
+        overflow-x: auto;
+      }
+
+      .lineage-node {
+        position: relative;
+        min-width: 130px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--soft);
+      }
+
+      .lineage-node + .lineage-node::before {
+        content: "→";
+        position: absolute;
+        top: 50%;
+        left: -12px;
+        color: var(--accent);
+        font-weight: 900;
+        transform: translateY(-50%);
+      }
+
+      details {
+        margin-top: 16px;
+      }
+
+      summary {
+        cursor: pointer;
+        color: var(--accent);
+        font-size: 0.84rem;
+        font-weight: 750;
+      }
+
+      pre {
+        max-height: 520px;
+        overflow: auto;
+        padding: 14px;
+        border-radius: 10px;
+        background: #17212b;
+        color: #dce8ef;
+        font-size: 0.72rem;
+        white-space: pre-wrap;
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        .controls {
+          position: static;
+        }
+
+        .summary-grid,
+        .cards {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 560px) {
+        main {
+          width: min(100% - 18px, 1240px);
+          margin-top: 10px;
+        }
+
+        .summary-grid,
+        .cards {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <div class="prototype-warning">THROWAWAY PROTOTYPE · ISSUE #5 · NOT A SCIENCE CALCULATOR</div>
+        <div class="eyebrow">Training model logic lab</div>
+        <h1>Can one typed graph preserve the meaning of hybrid training?</h1>
+        <p class="lede">
+          This demo stress-tests Goal → Development Target → Training Requirement → Prescription
+          against Olympic-weightlifting, quadriceps-growth, and cycling cases. It asks whether shared
+          work, partial coverage, heterogeneous evaluators, measurement lineage, and unknown status
+          remain honest without duplicate work or a universal score.
+        </p>
+        <div class="guardrails">
+          <span class="pill">One planned dose</span>
+          <span class="pill">One performed dose</span>
+          <span class="pill">Native quantities</span>
+          <span class="pill">Unknown ≠ zero</span>
+          <span class="pill">No outcome prediction</span>
+          <span class="pill">No cross-Goal currency</span>
+        </div>
+      </section>
+
+      <div class="layout">
+        <aside class="panel controls">
+          <div class="control-group">
+            <h2>Free play</h2>
+            <p class="muted">Actions are always available. Use them in any order and inspect the state.</p>
+            <div class="button-row" id="free-play"></div>
+          </div>
+
+          <div class="control-group">
+            <h2>Guided walkthroughs</h2>
+            <p class="muted">Selecting a case resets the state. Press each numbered step in order.</p>
+            <div class="tabs" id="scenario-tabs" role="tablist"></div>
+            <div id="scenario-panel"></div>
+          </div>
+        </aside>
+
+        <section class="panel" aria-live="polite">
+          <div id="state-view"></div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      // Pure domain module. It does not know about the page or the DOM.
+      const TrainingModelPrototype = (() => {
+        const clone = (value) => structuredClone(value)
+
+        const ids = {
+          goals: {
+            weightlifting: 'goal:weightlifting-competition-lifts',
+            quadriceps: 'goal:quadriceps-size',
+            aerobic: 'goal:aerobic-fitness',
+          },
+          targets: {
+            snatchSkill: 'target:snatch-skill',
+            cleanSkill: 'target:clean-skill',
+            jerkSkill: 'target:jerk-skill',
+            maximalForce: 'target:maximal-force-capacity',
+            quadricepsTotal: 'target:quadriceps-total-size',
+            quadricepsVasti: 'target:quadriceps-vasti-size',
+            quadricepsRf: 'target:quadriceps-rectus-femoris-size',
+            maximalAerobicPower: 'target:maximal-aerobic-power',
+            sustainableAerobicPower: 'target:high-sustainable-aerobic-power',
+          },
+          requirements: {
+            fullLiftPractice: 'requirement:competition-lift-practice',
+            strengthIfLimiting: 'requirement:strength-if-limiting',
+            qualifyingQuadExposure: 'requirement:quadriceps-qualifying-exposure',
+            quadAnatomicalCoverage: 'requirement:quadriceps-anatomical-coverage',
+            quadDistribution: 'requirement:quadriceps-recoverable-distribution',
+            quadProgression: 'requirement:quadriceps-progression',
+            aerobicRepeatedExposure: 'requirement:aerobic-repeated-exposure',
+            maximalAerobicStimulus: 'requirement:aerobic-maximal-power-stimulus',
+          },
+        }
+
+        const definitions = {
+          goals: [
+            {
+              id: ids.goals.weightlifting,
+              name: 'Improve snatch and clean-and-jerk performance',
+              note: 'Both valid lift outcomes remain visible; total is derived.',
+            },
+            {
+              id: ids.goals.quadriceps,
+              name: 'Increase quadriceps anatomical size',
+              note: 'Morphology, not strength or a transient pump.',
+            },
+            {
+              id: ids.goals.aerobic,
+              name: 'Improve aerobic fitness',
+              note: 'Cycling is the bounded modality, not the Goal identity.',
+            },
+          ],
+          targets: [
+            { id: ids.targets.snatchSkill, name: 'Snatch-specific skill', kind: 'skill', goalIds: [ids.goals.weightlifting] },
+            { id: ids.targets.cleanSkill, name: 'Clean-specific skill', kind: 'skill', goalIds: [ids.goals.weightlifting] },
+            { id: ids.targets.jerkSkill, name: 'Jerk-specific skill', kind: 'skill', goalIds: [ids.goals.weightlifting] },
+            { id: ids.targets.maximalForce, name: 'Relevant maximal-force capacity', kind: 'physiological_capability', goalIds: [ids.goals.weightlifting] },
+            { id: ids.targets.quadricepsTotal, name: 'Total quadriceps anatomical size', kind: 'chronic_adaptation', goalIds: [ids.goals.quadriceps] },
+            { id: ids.targets.quadricepsVasti, name: 'Vasti size with regional uncertainty', kind: 'chronic_adaptation', goalIds: [ids.goals.quadriceps] },
+            { id: ids.targets.quadricepsRf, name: 'Rectus-femoris size with regional uncertainty', kind: 'chronic_adaptation', goalIds: [ids.goals.quadriceps] },
+            { id: ids.targets.maximalAerobicPower, name: 'Maximal aerobic power', kind: 'physiological_capability', goalIds: [ids.goals.aerobic] },
+            { id: ids.targets.sustainableAerobicPower, name: 'High sustainable aerobic power', kind: 'physiological_capability', goalIds: [ids.goals.aerobic] },
+          ],
+          requirements: [
+            {
+              id: ids.requirements.fullLiftPractice,
+              name: 'Preserve practice of both competition outcomes',
+              targetIds: [ids.targets.snatchSkill, ids.targets.cleanSkill, ids.targets.jerkSkill],
+              evaluatorId: 'evaluator:competition-lift-practice:v1',
+            },
+            {
+              id: ids.requirements.strengthIfLimiting,
+              name: 'Address an evidenced force limitation when known',
+              targetIds: [ids.targets.maximalForce],
+              evaluatorId: 'evaluator:strength-exposure:v1',
+            },
+            {
+              id: ids.requirements.qualifyingQuadExposure,
+              name: 'Supply qualifying quadriceps resistance exposure',
+              targetIds: [ids.targets.quadricepsTotal, ids.targets.quadricepsVasti, ids.targets.quadricepsRf],
+              evaluatorId: 'evaluator:quadriceps-exposure:v1-prototype',
+            },
+            {
+              id: ids.requirements.quadAnatomicalCoverage,
+              name: 'Preserve muscle-head and regional coverage',
+              targetIds: [ids.targets.quadricepsTotal, ids.targets.quadricepsVasti, ids.targets.quadricepsRf],
+              evaluatorId: 'evaluator:quadriceps-anatomical-coverage:v1',
+            },
+            {
+              id: ids.requirements.quadDistribution,
+              name: 'Distribute qualifying work recoverably',
+              targetIds: [ids.targets.quadricepsTotal],
+              evaluatorId: 'evaluator:quadriceps-distribution:v1',
+            },
+            {
+              id: ids.requirements.quadProgression,
+              name: 'Progress or sustain productive exposure',
+              targetIds: [ids.targets.quadricepsTotal],
+              evaluatorId: 'evaluator:quadriceps-progression:v1',
+            },
+            {
+              id: ids.requirements.aerobicRepeatedExposure,
+              name: 'Repeat aerobic exposure across the horizon',
+              targetIds: [ids.targets.maximalAerobicPower, ids.targets.sustainableAerobicPower],
+              evaluatorId: 'evaluator:aerobic-repetition-pattern:v1',
+            },
+            {
+              id: ids.requirements.maximalAerobicStimulus,
+              name: 'Challenge maximal aerobic power using a qualified cycling exposure',
+              targetIds: [ids.targets.maximalAerobicPower],
+              evaluatorId: 'evaluator:cycling-interval-domain-dose:v1',
+            },
+          ],
+        }
+
+        const initialState = () => ({
+          question: 'Can the four-layer model remain semantically clear across difficult hybrid-training cases?',
+          definitions: clone(definitions),
+          prescription: {
+            id: 'prescription:validation-a:prototype:v1',
+            stage: 'planned',
+            horizon: 'five-week validation horizon',
+            weeks: [{ id: 'week:1', sessionIds: [] }, { id: 'week:5', sessionIds: [] }],
+          },
+          sessions: [],
+          activities: [],
+          assessmentTasks: [],
+          coverageAssertions: [],
+          evaluations: [],
+          measureDefinitions: [],
+          measurementProtocols: [],
+          observations: [],
+          derivedAssertions: [],
+          targetStatuses: [],
+          decisions: [],
+          modelComparison: null,
+          selectedRequirementShape: null,
+          lastEvent: {
+            title: 'Fresh prototype state',
+            detail: 'No activities, evaluations, or measurements have been added.',
+          },
+          eventLog: [],
+        })
+
+        const addUnique = (items, item) =>
+          items.some((candidate) => candidate.id === item.id) ? items : [...items, item]
+
+        const replaceById = (items, item) => [
+          ...items.filter((candidate) => candidate.id !== item.id),
+          item,
+        ]
+
+        const addEvent = (state, title, detail) => ({
+          ...state,
+          lastEvent: { title, detail },
+          eventLog: [...state.eventLog, { title, detail }],
+        })
+
+        const ensureSession = (state, session) => {
+          const sessions = addUnique(state.sessions, session)
+          const prescription = clone(state.prescription)
+          const week = prescription.weeks.find((candidate) => candidate.id === session.weekId)
+          if (week && !week.sessionIds.includes(session.id)) week.sessionIds.push(session.id)
+          return { ...state, sessions, prescription }
+        }
+
+        const explicitForceStatus = (state) =>
+          state.targetStatuses.find(
+            (status) => status.targetId === ids.targets.maximalForce && status.status === 'limiting',
+          )
+
+        const squatCoverage = (state) => [
+          {
+            id: 'coverage:squat:quadriceps',
+            activityId: 'activity:w1:back-squat',
+            requirementId: ids.requirements.qualifyingQuadExposure,
+            relationship: 'eligible_for_evaluator_inspection',
+            state: 'supported_candidate',
+            qualification:
+              'Set credit and adequacy are not assumed; the quadriceps evaluator must inspect dose, effort, range, and coverage.',
+          },
+          {
+            id: 'coverage:squat:weightlifting-force',
+            activityId: 'activity:w1:back-squat',
+            requirementId: ids.requirements.strengthIfLimiting,
+            relationship: 'supporting_coverage',
+            state: explicitForceStatus(state) ? 'active' : 'conditional_unknown',
+            qualification: explicitForceStatus(state)
+              ? 'Activated only because this synthetic Validation Profile explicitly supplies limiting Target Status.'
+              : 'The exposure may be relevant, but the Requirement cannot activate as fact while Target Status is unknown.',
+          },
+        ]
+
+        const recomputeSquatCoverage = (state) => {
+          if (!state.activities.some((activity) => activity.id === 'activity:w1:back-squat')) return state
+          return {
+            ...state,
+            coverageAssertions: [
+              ...state.coverageAssertions.filter((coverage) => !coverage.id.startsWith('coverage:squat:')),
+              ...squatCoverage(state),
+            ],
+          }
+        }
+
+        const setForceLimiting = (state) => {
+          const status = {
+            id: 'status:maximal-force:scenario',
+            targetId: ids.targets.maximalForce,
+            status: 'limiting',
+            sourceKind: 'synthetic_validation_fact',
+            sourceIds: ['scenario:shared-squat'],
+            confidence: 'declared_for_scenario_only',
+            note: 'This is not inferred from a ratio, missing test, or exercise usefulness.',
+          }
+          const next = recomputeSquatCoverage({
+            ...state,
+            targetStatuses: replaceById(state.targetStatuses, status),
+          })
+          return addEvent(
+            next,
+            'Synthetic force limitation supplied',
+            'The scenario explicitly activates the conditional weightlifting strength Requirement.',
+          )
+        }
+
+        const addSquat = (state) => {
+          let next = ensureSession(state, {
+            id: 'session:w1:monday',
+            weekId: 'week:1',
+            name: 'Monday — lifts and lower-body strength',
+          })
+          const activity = {
+            id: 'activity:w1:back-squat',
+            sessionId: 'session:w1:monday',
+            name: 'Back squat',
+            roleLabels: ['weightlifting accessory', 'quadriceps candidate exposure'],
+            dose: { sets: 4, repetitions: 6, externalLoadKg: 100, intendedRir: 2 },
+            executionParameters: { rangeStandard: 'declared squat depth', restMinutes: 3 },
+            sourceStage: 'planned',
+            tags: ['quad_candidate', 'strength_exposure'],
+          }
+          next = { ...next, activities: addUnique(next.activities, activity) }
+          next = recomputeSquatCoverage(next)
+          return addEvent(
+            next,
+            'One back-squat dose added',
+            'The activity exists once. Separate qualified relationships may inspect that one record.',
+          )
+        }
+
+        const addKneeExtension = (state) => {
+          let next = ensureSession(state, {
+            id: 'session:w1:thursday',
+            weekId: 'week:1',
+            name: 'Thursday — quadriceps accessory work',
+          })
+          const activity = {
+            id: 'activity:w1:knee-extension',
+            sessionId: 'session:w1:thursday',
+            name: 'Knee extension',
+            roleLabels: ['quadriceps accessory'],
+            dose: { sets: 3, repetitions: 12, externalLoadKg: 45, intendedRir: 1 },
+            executionParameters: {
+              rangeStandard: 'recorded machine range',
+              hipPosition: 'recorded setup',
+              restMinutes: 2,
+            },
+            sourceStage: 'planned',
+            tags: ['quad_candidate'],
+          }
+          next = {
+            ...next,
+            activities: addUnique(next.activities, activity),
+            coverageAssertions: addUnique(next.coverageAssertions, {
+              id: 'coverage:knee-extension:quadriceps',
+              activityId: activity.id,
+              requirementId: ids.requirements.qualifyingQuadExposure,
+              relationship: 'eligible_for_evaluator_inspection',
+              state: 'supported_candidate',
+              qualification:
+                'Exercise-specific head/region mapping remains visible and is not treated as interchangeable with squatting.',
+            }),
+          }
+          return addEvent(
+            next,
+            'Knee-extension dose added',
+            'The weekly evaluator can now inspect combined exposure while preserving each exercise.',
+          )
+        }
+
+        const addPulls = (state) => {
+          let next = ensureSession(state, {
+            id: 'session:w1:wednesday',
+            weekId: 'week:1',
+            name: 'Wednesday — pulling accessory',
+          })
+          const activity = {
+            id: 'activity:w1:snatch-pull',
+            sessionId: 'session:w1:wednesday',
+            name: 'Snatch pull',
+            roleLabels: ['weightlifting accessory'],
+            dose: { sets: 4, repetitions: 3, externalLoadKg: 95 },
+            executionParameters: { catch: false, overheadFixation: false },
+            sourceStage: 'planned',
+            tags: ['pull_phase_support', 'force_velocity_exposure'],
+          }
+          const coverage = {
+            id: 'coverage:snatch-pull:partial',
+            activityId: activity.id,
+            requirementId: ids.requirements.fullLiftPractice,
+            relationship: 'partial_phase_support',
+            state: 'partial',
+            qualification:
+              'Supports the named pull phase and force/velocity exposure; no catch or overhead fixation means it cannot satisfy complete snatch practice.',
+          }
+          next = {
+            ...next,
+            activities: addUnique(next.activities, activity),
+            coverageAssertions: addUnique(next.coverageAssertions, coverage),
+          }
+          return addEvent(
+            next,
+            'Important accessory added',
+            'The pull is substantial supporting work, but the complete-lift Requirement remains visible.',
+          )
+        }
+
+        const addFullLifts = (state) => {
+          let next = ensureSession(state, {
+            id: 'session:w1:tuesday',
+            weekId: 'week:1',
+            name: 'Tuesday — competition snatch practice',
+          })
+          next = ensureSession(next, {
+            id: 'session:w1:friday',
+            weekId: 'week:1',
+            name: 'Friday — competition clean-and-jerk practice',
+          })
+          const snatch = {
+            id: 'activity:w1:snatch',
+            sessionId: 'session:w1:tuesday',
+            name: 'Competition snatch practice',
+            roleLabels: ['primary task practice'],
+            dose: { sets: 5, repetitions: 2, externalLoadKg: 70 },
+            executionParameters: { completeLift: true, validity: 'planned_not_observed' },
+            sourceStage: 'planned',
+            tags: ['full_snatch_practice'],
+          }
+          const cleanAndJerk = {
+            id: 'activity:w1:clean-and-jerk',
+            sessionId: 'session:w1:friday',
+            name: 'Competition clean-and-jerk practice',
+            roleLabels: ['primary task practice'],
+            dose: { sets: 4, repetitions: 2, externalLoadKg: 90 },
+            executionParameters: { completeClean: true, completeJerk: true, validity: 'planned_not_observed' },
+            sourceStage: 'planned',
+            tags: ['full_clean_and_jerk_practice'],
+          }
+          next = {
+            ...next,
+            activities: addUnique(addUnique(next.activities, snatch), cleanAndJerk),
+            coverageAssertions: addUnique(
+              addUnique(next.coverageAssertions, {
+                id: 'coverage:snatch:direct',
+                activityId: snatch.id,
+                requirementId: ids.requirements.fullLiftPractice,
+                relationship: 'direct_coverage_snatch_branch',
+                state: 'direct',
+                qualification: 'Preserves the defining snatch task; dose optimum remains unknown.',
+              }),
+              {
+                id: 'coverage:clean-and-jerk:direct',
+                activityId: cleanAndJerk.id,
+                requirementId: ids.requirements.fullLiftPractice,
+                relationship: 'direct_coverage_clean_and_jerk_branch',
+                state: 'direct',
+                qualification: 'Preserves both clean and jerk branches; planned validity is not observed validity.',
+              },
+            ),
+          }
+          return addEvent(
+            next,
+            'Both complete-lift branches added',
+            'The accessory remains useful, but no longer carries responsibility for complete task practice.',
+          )
+        }
+
+        const addCyclingIntervals = (state) => {
+          let next = ensureSession(state, {
+            id: 'session:w1:saturday',
+            weekId: 'week:1',
+            name: 'Saturday — cycling intervals',
+          })
+          const activity = {
+            id: 'activity:w1:cycling-severe-intervals',
+            sessionId: 'session:w1:saturday',
+            name: 'Cycling severe-domain intervals',
+            roleLabels: ['aerobic development'],
+            dose: {
+              workBouts: 5,
+              workBoutMinutes: 3,
+              recoveryMinutes: 3,
+              targetPowerW: 260,
+            },
+            executionParameters: {
+              intendedDomain: 'severe',
+              anchorMethod: 'synthetic directly assessed cycling-specific boundary',
+              anchorConfidence: 'declared_for_scenario_only',
+              recoveryType: 'active',
+            },
+            sourceStage: 'planned',
+            tags: ['aerobic_interval_exposure'],
+          }
+          next = {
+            ...next,
+            activities: addUnique(next.activities, activity),
+            coverageAssertions: addUnique(next.coverageAssertions, {
+              id: 'coverage:cycling:maximal-aerobic',
+              activityId: activity.id,
+              requirementId: ids.requirements.maximalAerobicStimulus,
+              relationship: 'qualified_component_contribution',
+              state: 'supported_candidate',
+              qualification:
+                'The planned external dose is explicit; prescribed power does not prove internal oxygen uptake or adaptation.',
+            }),
+          }
+          return addEvent(
+            next,
+            'Cycling interval component added',
+            'Its work/recovery structure and intensity-anchor provenance remain native to the aerobic evaluator.',
+          )
+        }
+
+        const evaluateQuadriceps = (state) => {
+          const relevant = state.activities.filter((activity) => activity.tags.includes('quad_candidate'))
+          if (!relevant.length) {
+            return addEvent(state, 'Quadriceps evaluation unavailable', 'No candidate quadriceps exposure exists.')
+          }
+          const plannedSets = relevant.reduce((total, activity) => total + (activity.dose.sets || 0), 0)
+          const allEffortKnown = relevant.every((activity) => activity.dose.intendedRir != null)
+          const hasSquat = relevant.some((activity) => activity.id === 'activity:w1:back-squat')
+          const hasKneeExtension = relevant.some((activity) => activity.id === 'activity:w1:knee-extension')
+          const sessions = new Set(relevant.map((activity) => activity.sessionId)).size
+          const evaluation = {
+            id: 'evaluation:quadriceps:week1',
+            requirementId: ids.requirements.qualifyingQuadExposure,
+            evaluatorId: 'evaluator:quadriceps-exposure:v1-prototype',
+            sourceStage: 'planned',
+            window: 'week:1',
+            sourceActivityIds: relevant.map((activity) => activity.id),
+            overallState: hasSquat && hasKneeExtension ? 'partial_with_complementary_coverage' : 'partial',
+            findings: [
+              {
+                dimension: 'qualifying_set_quantity',
+                value: plannedSets,
+                unit: 'candidate planned sets',
+                interpretation: 'Native quantity only; adequacy and set-credit semantics remain unresolved.',
+              },
+              {
+                dimension: 'effort_eligibility',
+                state: allEffortKnown ? 'prescribed_known' : 'unknown',
+                interpretation: 'Intended RIR is preserved; it is not assumed to have been performed.',
+              },
+              {
+                dimension: 'anatomical_coverage',
+                state: hasSquat && hasKneeExtension ? 'complementary_candidate_coverage' : 'partial',
+                interpretation:
+                  'Exercise-specific vasti/total and rectus-femoris mappings remain separate; no coverage percentage is calculated.',
+              },
+              {
+                dimension: 'distribution',
+                value: sessions,
+                unit: 'sessions containing candidate exposure',
+                interpretation: 'Recoverability is not inferred from frequency alone.',
+              },
+              {
+                dimension: 'progression',
+                state: 'unknown',
+                interpretation: 'Only one planned week exists in this scenario.',
+              },
+            ],
+          }
+          return addEvent(
+            { ...state, evaluations: replaceById(state.evaluations, evaluation) },
+            'Quadriceps work evaluated together',
+            'The weekly result preserves each source activity and reports dimension-level findings without predicting growth.',
+          )
+        }
+
+        const evaluateWeightlifting = (state) => {
+          const snatch = state.activities.some((activity) => activity.tags.includes('full_snatch_practice'))
+          const cleanAndJerk = state.activities.some((activity) =>
+            activity.tags.includes('full_clean_and_jerk_practice'),
+          )
+          const pulls = state.activities.filter((activity) => activity.tags.includes('pull_phase_support'))
+          const squat = state.activities.find((activity) => activity.id === 'activity:w1:back-squat')
+          const sources = state.activities
+            .filter((activity) =>
+              activity.tags.some((tag) =>
+                ['full_snatch_practice', 'full_clean_and_jerk_practice', 'pull_phase_support', 'strength_exposure'].includes(tag),
+              ),
+            )
+            .map((activity) => activity.id)
+          if (!sources.length) {
+            return addEvent(state, 'Weightlifting evaluation unavailable', 'No relevant weightlifting work exists.')
+          }
+          const evaluation = {
+            id: 'evaluation:weightlifting:week1',
+            requirementId: ids.requirements.fullLiftPractice,
+            evaluatorId: 'evaluator:competition-lift-practice:v1',
+            sourceStage: 'planned',
+            window: 'week:1',
+            sourceActivityIds: sources,
+            overallState: snatch && cleanAndJerk ? 'both_branches_present' : 'bottleneck_visible',
+            findings: [
+              { dimension: 'snatch_branch', state: snatch ? 'direct_planned_coverage' : 'missing' },
+              {
+                dimension: 'clean_and_jerk_branch',
+                state: cleanAndJerk ? 'direct_planned_coverage' : 'missing',
+              },
+              {
+                dimension: 'pull_accessory',
+                value: pulls.reduce((total, activity) => total + activity.dose.sets, 0),
+                unit: 'planned sets',
+                state: pulls.length ? 'partial_phase_support' : 'absent',
+                interpretation: 'Pull work never substitutes for a missing complete-lift branch.',
+              },
+              {
+                dimension: 'strength_support',
+                state: squat
+                  ? explicitForceStatus(state)
+                    ? 'active_supporting_coverage'
+                    : 'conditional_unknown'
+                  : 'absent',
+                interpretation: 'Activation depends on explicit, applicable Target Status.',
+              },
+            ],
+          }
+          return addEvent(
+            { ...state, evaluations: replaceById(state.evaluations, evaluation) },
+            'Weightlifting branches evaluated',
+            'Complete-lift practice, partial phase support, and conditional strength support remain distinct.',
+          )
+        }
+
+        const evaluateAerobic = (state) => {
+          const intervals = state.activities.filter((activity) =>
+            activity.tags.includes('aerobic_interval_exposure'),
+          )
+          if (!intervals.length) {
+            return addEvent(state, 'Aerobic evaluation unavailable', 'No cycling exposure exists.')
+          }
+          const source = intervals[0]
+          const evaluation = {
+            id: 'evaluation:aerobic:week1',
+            requirementId: ids.requirements.maximalAerobicStimulus,
+            evaluatorId: 'evaluator:cycling-interval-domain-dose:v1',
+            sourceStage: 'planned',
+            window: 'week:1',
+            sourceActivityIds: intervals.map((activity) => activity.id),
+            overallState: 'structured_external_dose_available',
+            findings: [
+              { dimension: 'work_bouts', value: source.dose.workBouts, unit: 'bouts' },
+              {
+                dimension: 'total_work_bout_duration',
+                value: source.dose.workBouts * source.dose.workBoutMinutes,
+                unit: 'minutes',
+              },
+              {
+                dimension: 'work_recovery_structure',
+                value: `${source.dose.workBoutMinutes}:${source.dose.recoveryMinutes}`,
+                unit: 'minutes per bout',
+              },
+              {
+                dimension: 'intensity_anchor',
+                value: source.executionParameters.anchorMethod,
+                state: source.executionParameters.anchorConfidence,
+              },
+              {
+                dimension: 'internal_response',
+                state: 'unknown',
+                interpretation: 'External power does not prove oxygen uptake, time near VO₂max, or adaptation.',
+              },
+            ],
+          }
+          return addEvent(
+            { ...state, evaluations: replaceById(state.evaluations, evaluation) },
+            'Aerobic exposure evaluated natively',
+            'Work bouts, recovery, external power, and anchor provenance remain separate from internal response.',
+          )
+        }
+
+        const evaluateAll = (state) => {
+          let next = evaluateQuadriceps(state)
+          next = evaluateWeightlifting(next)
+          next = evaluateAerobic(next)
+          return addEvent(
+            next,
+            'All available Requirements evaluated',
+            'Each evaluator returned its own native quantities; no universal score was created.',
+          )
+        }
+
+        const compareRequirementShapes = (state) => {
+          const modelComparison = {
+            question:
+              'Are volume, effort, load/repetition eligibility, anatomical coverage, distribution, and progression all peer Requirements?',
+            options: [
+              {
+                id: 'split',
+                name: 'All separate Requirements',
+                shape: [
+                  'Qualifying set exposure',
+                  'Sufficient effort',
+                  'Load/repetition eligibility',
+                  'Anatomical coverage',
+                  'Recoverable distribution',
+                  'Progressive/sustained exposure',
+                ],
+                strength: 'Every possible bottleneck is explicit.',
+                risk: 'Qualifiers of the same exposure may be mistaken for independently supplied training doses.',
+              },
+              {
+                id: 'dimensioned',
+                name: 'One Requirement with dimensions',
+                shape: ['Qualifying quadriceps-hypertrophy exposure'],
+                dimensions: ['quantity', 'effort', 'load/repetitions', 'coverage', 'distribution', 'progression'],
+                strength: 'The evaluator reads one coherent body of work.',
+                risk: 'Independent coverage or progression bottlenecks may disappear inside one object.',
+              },
+              {
+                id: 'hybrid',
+                name: 'Hybrid candidate',
+                shape: [
+                  'Qualifying quadriceps exposure',
+                  'Anatomical coverage',
+                  'Recoverable distribution',
+                  'Progressive/sustained exposure',
+                ],
+                dimensions: ['set quantity', 'effort eligibility', 'load/repetition eligibility', 'exercise-specific dose'],
+                strength: 'Keeps independently meaningful bottlenecks visible while treating set properties as qualifiers.',
+                risk: 'The splitting rule still needs validation against concrete cases and evidence artifacts.',
+              },
+            ],
+          }
+          return addEvent(
+            { ...state, modelComparison },
+            'Requirement shapes placed side by side',
+            'The prototype exposes the trade-off without declaring a scientific winner.',
+          )
+        }
+
+        const chooseHybrid = (state) => {
+          if (!state.modelComparison) state = compareRequirementShapes(state)
+          return addEvent(
+            { ...state, selectedRequirementShape: 'hybrid_provisional' },
+            'Hybrid shape marked provisional',
+            'This records a prototype preference, not a production contract or resolved scientific claim.',
+          )
+        }
+
+        const scheduleCompetitionTest = (state) => {
+          const measureDefinitions = [
+            {
+              id: 'measure:best-valid-snatch-load',
+              name: 'Best valid snatch load',
+              construct: 'competition snatch outcome',
+              unit: 'kg',
+            },
+            {
+              id: 'measure:best-valid-clean-and-jerk-load',
+              name: 'Best valid clean-and-jerk load',
+              construct: 'competition clean-and-jerk outcome',
+              unit: 'kg',
+            },
+          ]
+          const protocol = {
+            id: 'protocol:competition-like-lift-test:v1',
+            name: 'Standardized competition-like lift test',
+            requiredContext: ['attempt validity', 'equipment', 'body mass', 'test setting', 'attempt sequence'],
+          }
+          const task = {
+            id: 'assessment-task:week5:competition-lifts',
+            weekId: 'week:5',
+            name: 'Observe valid snatch and clean-and-jerk outcomes',
+            measureIds: measureDefinitions.map((measure) => measure.id),
+            protocolId: protocol.id,
+            status: 'scheduled',
+          }
+          return addEvent(
+            {
+              ...state,
+              assessmentTasks: addUnique(state.assessmentTasks, task),
+              measureDefinitions: measureDefinitions.reduce(addUnique, state.measureDefinitions),
+              measurementProtocols: addUnique(state.measurementProtocols, protocol),
+            },
+            'Outcome test scheduled',
+            'The assessment task belongs to the plan; definitions and protocol are reusable knowledge records.',
+          )
+        }
+
+        const missCompetitionTest = (state) => {
+          if (!state.assessmentTasks.length) state = scheduleCompetitionTest(state)
+          const tasks = state.assessmentTasks.map((task) =>
+            task.id === 'assessment-task:week5:competition-lifts' ? { ...task, status: 'not_observed' } : task,
+          )
+          const statuses = [ids.targets.snatchSkill, ids.targets.cleanSkill, ids.targets.jerkSkill].reduce(
+            (items, targetId) =>
+              replaceById(items, {
+                id: `status:${targetId}:missed-test`,
+                targetId,
+                status: 'unknown',
+                sourceKind: 'missing_observation',
+                sourceIds: ['assessment-task:week5:competition-lifts'],
+                confidence: 'not_assessable',
+                note: 'Missing outcome evidence does not prove a skill limitation or improvement.',
+              }),
+            state.targetStatuses,
+          )
+          const decision = {
+            id: 'decision:missed-test:no-change',
+            outcome: 'no_new_effective_prescription',
+            sourceIds: ['assessment-task:week5:competition-lifts'],
+            reason: 'Missing evidence cannot justify a scientific adjustment.',
+            scope: 'future closed-loop boundary illustrated by prototype',
+          }
+          return addEvent(
+            {
+              ...state,
+              assessmentTasks: tasks,
+              targetStatuses: statuses,
+              decisions: replaceById(state.decisions, decision),
+            },
+            'Assessment missed; plan preserved',
+            'No value was imputed, no limitation was diagnosed, and no effective Prescription was manufactured.',
+          )
+        }
+
+        const recordCompetitionObservations = (state) => {
+          if (!state.assessmentTasks.length) state = scheduleCompetitionTest(state)
+          const observations = [
+            {
+              id: 'observation:week5:snatch:95kg',
+              measureId: 'measure:best-valid-snatch-load',
+              protocolId: 'protocol:competition-like-lift-test:v1',
+              observedAt: 'synthetic-week-5-test',
+              value: 95,
+              unit: 'kg',
+              validity: 'valid',
+              sourceKind: 'synthetic_observation',
+            },
+            {
+              id: 'observation:week5:clean-and-jerk:120kg',
+              measureId: 'measure:best-valid-clean-and-jerk-load',
+              protocolId: 'protocol:competition-like-lift-test:v1',
+              observedAt: 'synthetic-week-5-test',
+              value: 120,
+              unit: 'kg',
+              validity: 'valid',
+              sourceKind: 'synthetic_observation',
+            },
+          ]
+          return addEvent(
+            {
+              ...state,
+              assessmentTasks: state.assessmentTasks.map((task) =>
+                task.id === 'assessment-task:week5:competition-lifts' ? { ...task, status: 'observed' } : task,
+              ),
+              observations: observations.reduce(addUnique, state.observations),
+            },
+            'Two observations recorded',
+            'The dated results reference both their Measure definitions and the protocol that produced them.',
+          )
+        }
+
+        const deriveTotal = (state) => {
+          const snatch = state.observations.find(
+            (observation) => observation.measureId === 'measure:best-valid-snatch-load' && observation.validity === 'valid',
+          )
+          const cleanAndJerk = state.observations.find(
+            (observation) =>
+              observation.measureId === 'measure:best-valid-clean-and-jerk-load' && observation.validity === 'valid',
+          )
+          if (!snatch || !cleanAndJerk) {
+            return addEvent(
+              state,
+              'Total remains unavailable',
+              'Both valid lift observations are required; missing does not become zero.',
+            )
+          }
+          const assertion = {
+            id: 'assertion:week5:weightlifting-total',
+            kind: 'derived_measure',
+            concept: 'valid weightlifting total',
+            value: snatch.value + cleanAndJerk.value,
+            unit: 'kg',
+            sourceIds: [snatch.id, cleanAndJerk.id],
+            modelId: 'formula:sum-valid-competition-lifts:v1',
+            confidence: 'exact_given_valid_sources',
+            forbiddenInference: 'Does not diagnose which Development Target changed or why.',
+          }
+          return addEvent(
+            { ...state, derivedAssertions: replaceById(state.derivedAssertions, assertion) },
+            'Valid total derived',
+            'The calculation points to both observed lifts and its formula version.',
+          )
+        }
+
+        const assessSnatchSkill = (state) => {
+          const observation = state.observations.find(
+            (candidate) => candidate.measureId === 'measure:best-valid-snatch-load',
+          )
+          const status = {
+            id: 'status:snatch-skill:week5',
+            targetId: ids.targets.snatchSkill,
+            status: 'unknown',
+            sourceKind: observation ? 'insufficient_for_target_diagnosis' : 'missing_observation',
+            sourceIds: observation ? [observation.id] : [],
+            confidence: 'not_assessable',
+            note: observation
+              ? 'One outcome result does not by itself diagnose a snatch-skill limitation or isolate adaptation.'
+              : 'No observation exists.',
+          }
+          return addEvent(
+            { ...state, targetStatuses: replaceById(state.targetStatuses, status) },
+            'Outcome preserved; skill status remains unknown',
+            'A valid result is evidence of performance, not automatic evidence of the causal Target that changed.',
+          )
+        }
+
+        const actions = {
+          RESET: { label: 'Reset all state', reduce: () => initialState() },
+          SET_FORCE_LIMITING: { label: 'Declare force limitation (synthetic)', reduce: setForceLimiting },
+          ADD_SQUAT: { label: 'Add one back-squat dose', reduce: addSquat },
+          ADD_KNEE_EXTENSION: { label: 'Add knee extensions', reduce: addKneeExtension },
+          ADD_PULLS: { label: 'Add snatch pulls', reduce: addPulls },
+          ADD_FULL_LIFTS: { label: 'Add both complete lifts', reduce: addFullLifts },
+          ADD_CYCLING: { label: 'Add cycling intervals', reduce: addCyclingIntervals },
+          EVALUATE_QUADS: { label: 'Evaluate quadriceps work', reduce: evaluateQuadriceps },
+          EVALUATE_WEIGHTLIFTING: { label: 'Evaluate lift practice', reduce: evaluateWeightlifting },
+          EVALUATE_AEROBIC: { label: 'Evaluate cycling dose', reduce: evaluateAerobic },
+          EVALUATE_ALL: { label: 'Run every available evaluator', reduce: evaluateAll },
+          COMPARE_REQUIREMENT_SHAPES: { label: 'Compare Requirement shapes', reduce: compareRequirementShapes },
+          CHOOSE_HYBRID: { label: 'Mark hybrid shape provisional', reduce: chooseHybrid },
+          SCHEDULE_TEST: { label: 'Schedule outcome test', reduce: scheduleCompetitionTest },
+          MISS_TEST: { label: 'Miss the outcome test', reduce: missCompetitionTest },
+          RECORD_TEST: { label: 'Record synthetic lift results', reduce: recordCompetitionObservations },
+          DERIVE_TOTAL: { label: 'Derive valid total', reduce: deriveTotal },
+          ASSESS_SKILL: { label: 'Assess snatch-skill status', reduce: assessSnatchSkill },
+        }
+
+        const scenarios = [
+          {
+            id: 'shared-squat',
+            label: 'Shared squat',
+            title: 'One squat dose, two qualified reasons',
+            description:
+              'Supply an explicit force limitation, add one squat activity, and inspect how two Requirements reference one record.',
+            steps: ['SET_FORCE_LIMITING', 'ADD_SQUAT', 'EVALUATE_QUADS', 'EVALUATE_WEIGHTLIFTING'],
+          },
+          {
+            id: 'combined-quads',
+            label: 'Combined quads',
+            title: 'Combined exposure without collapsed exercise meaning',
+            description:
+              'Combine squats and knee extensions across a week. Watch quantity aggregate while source-specific anatomical coverage remains separate.',
+            steps: ['ADD_SQUAT', 'ADD_KNEE_EXTENSION', 'EVALUATE_QUADS'],
+          },
+          {
+            id: 'accessory',
+            label: 'Accessory pulls',
+            title: 'Important accessory work cannot become complete-lift practice',
+            description:
+              'Evaluate pulls alone, then add both competition branches. The bottleneck must remain visible until complete practice exists.',
+            steps: ['ADD_PULLS', 'EVALUATE_WEIGHTLIFTING', 'ADD_FULL_LIFTS', 'EVALUATE_WEIGHTLIFTING'],
+          },
+          {
+            id: 'requirement-shape',
+            label: 'Requirement shape',
+            title: 'Separate Requirement nodes versus evaluator dimensions',
+            description:
+              'Compare three representations, then mark the hybrid candidate provisional without freezing a production contract.',
+            steps: ['COMPARE_REQUIREMENT_SHAPES', 'CHOOSE_HYBRID'],
+          },
+          {
+            id: 'missing-assessment',
+            label: 'Missing assessment',
+            title: 'Missing evidence preserves unknown and the last valid plan',
+            description:
+              'Schedule an assessment and miss it. No zero, inferred limitation, or manufactured effective Prescription may appear.',
+            steps: ['SCHEDULE_TEST', 'MISS_TEST'],
+          },
+          {
+            id: 'measurement-lineage',
+            label: 'Measurement lineage',
+            title: 'Definition, protocol, observation, derivation, and status stay distinct',
+            description:
+              'Record valid outcome observations, derive total, then test whether that outcome can diagnose snatch-skill status.',
+            steps: ['SCHEDULE_TEST', 'RECORD_TEST', 'DERIVE_TOTAL', 'ASSESS_SKILL'],
+          },
+          {
+            id: 'heterogeneous',
+            label: 'Three evaluators',
+            title: 'Three Goal packages retain native quantities',
+            description:
+              'Add representative work from all three packages and run all evaluators. Confirm that no universal score appears.',
+            steps: ['SET_FORCE_LIMITING', 'ADD_SQUAT', 'ADD_KNEE_EXTENSION', 'ADD_FULL_LIFTS', 'ADD_CYCLING', 'EVALUATE_ALL'],
+          },
+        ]
+
+        const reduce = (state, actionType) => {
+          const action = actions[actionType]
+          return action ? action.reduce(clone(state)) : state
+        }
+
+        return { actions, initialState, reduce, scenarios }
+      })()
+    </script>
+
+    <script>
+      // Throwaway page shell over the pure module above.
+      const { actions, scenarios } = TrainingModelPrototype
+      let state = TrainingModelPrototype.initialState()
+      let activeScenarioId = scenarios[0].id
+      let completedSteps = new Set()
+
+      const escapeHtml = (value) =>
+        String(value)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#039;')
+
+      const prettyValue = (value) => {
+        if (value == null) return '—'
+        if (Array.isArray(value)) return value.join(', ')
+        if (typeof value === 'object') {
+          return Object.entries(value)
+            .map(([key, item]) => `${key}: ${item}`)
+            .join(' · ')
+        }
+        return String(value)
+      }
+
+      const stateClass = (value) => {
+        const text = String(value || '').toLowerCase()
+        if (text.includes('unknown') || text.includes('partial') || text.includes('conditional')) return 'unknown'
+        if (text.includes('missing') || text.includes('blocked') || text.includes('invalid')) return 'blocked'
+        return ''
+      }
+
+      const statePill = (value) =>
+        `<span class="state-pill ${stateClass(value)}">${escapeHtml(value || 'recorded')}</span>`
+
+      const findRequirement = (id) =>
+        state.definitions.requirements.find((requirement) => requirement.id === id)
+
+      const findActivity = (id) => state.activities.find((activity) => activity.id === id)
+
+      const renderFreePlay = () => {
+        const container = document.querySelector('#free-play')
+        container.innerHTML = Object.entries(actions)
+          .map(
+            ([type, action]) =>
+              `<button class="${type === 'RESET' ? 'primary' : ''}" data-action="${type}">${escapeHtml(action.label)}</button>`,
+          )
+          .join('')
+      }
+
+      const renderScenarios = () => {
+        const tabs = document.querySelector('#scenario-tabs')
+        tabs.innerHTML = scenarios
+          .map(
+            (scenario) =>
+              `<button role="tab" aria-selected="${scenario.id === activeScenarioId}" data-scenario="${scenario.id}">${escapeHtml(scenario.label)}</button>`,
+          )
+          .join('')
+
+        const scenario = scenarios.find((candidate) => candidate.id === activeScenarioId)
+        const panel = document.querySelector('#scenario-panel')
+        panel.innerHTML = `
+          <div class="scenario-panel" role="tabpanel">
+            <h3>${escapeHtml(scenario.title)}</h3>
+            <p>${escapeHtml(scenario.description)}</p>
+            <div class="scenario-steps">
+              ${scenario.steps
+                .map(
+                  (type, index) => `
+                    <button
+                      data-scenario-action="${type}"
+                      data-step-index="${index}"
+                      data-step="${index + 1}"
+                      class="${completedSteps.has(index) ? 'step-done' : ''}"
+                    >${escapeHtml(actions[type].label)}</button>
+                  `,
+                )
+                .join('')}
+            </div>
+          </div>
+        `
+      }
+
+      const renderActivities = () => {
+        if (!state.activities.length) return '<div class="empty">No training activities have been added.</div>'
+        return `
+          <table>
+            <thead><tr><th>Activity</th><th>One stored dose</th><th>Role labels</th><th>Qualified relationships</th></tr></thead>
+            <tbody>
+              ${state.activities
+                .map((activity) => {
+                  const coverage = state.coverageAssertions.filter(
+                    (assertion) => assertion.activityId === activity.id,
+                  )
+                  return `
+                    <tr>
+                      <td><strong>${escapeHtml(activity.name)}</strong><div class="id">${escapeHtml(activity.id)}</div></td>
+                      <td>${escapeHtml(prettyValue(activity.dose))}<br><span class="muted">${escapeHtml(prettyValue(activity.executionParameters))}</span></td>
+                      <td>${activity.roleLabels.map((label) => `<span class="pill">${escapeHtml(label)}</span>`).join(' ')}</td>
+                      <td>
+                        ${
+                          coverage.length
+                            ? coverage
+                                .map((item) => {
+                                  const requirement = findRequirement(item.requirementId)
+                                  return `<div><strong>${escapeHtml(requirement?.name || item.requirementId)}</strong> ${statePill(item.state)}<div class="muted">${escapeHtml(item.relationship)} — ${escapeHtml(item.qualification)}</div></div>`
+                                })
+                                .join('<br>')
+                            : '<span class="muted">No relationship asserted.</span>'
+                        }
+                      </td>
+                    </tr>
+                  `
+                })
+                .join('')}
+            </tbody>
+          </table>
+        `
+      }
+
+      const renderEvaluations = () => {
+        if (!state.evaluations.length) return '<div class="empty">Run an evaluator to see native findings.</div>'
+        return `<div class="cards">${state.evaluations
+          .map((evaluation) => {
+            const requirement = findRequirement(evaluation.requirementId)
+            return `
+              <article class="card">
+                <h3>${escapeHtml(requirement?.name || evaluation.requirementId)}</h3>
+                <div>${statePill(evaluation.overallState)}</div>
+                <p class="id">${escapeHtml(evaluation.evaluatorId)} · ${escapeHtml(evaluation.window)} · ${escapeHtml(evaluation.sourceStage)}</p>
+                <ul>
+                  ${evaluation.findings
+                    .map(
+                      (finding) => `
+                        <li>
+                          <strong>${escapeHtml(finding.dimension)}</strong>:
+                          ${escapeHtml(finding.value ?? finding.state ?? 'recorded')}${finding.unit ? ` ${escapeHtml(finding.unit)}` : ''}
+                          ${finding.interpretation ? `<br>${escapeHtml(finding.interpretation)}` : ''}
+                        </li>
+                      `,
+                    )
+                    .join('')}
+                </ul>
+                <p><strong>Sources:</strong> ${evaluation.sourceActivityIds.map((id) => escapeHtml(findActivity(id)?.name || id)).join(', ')}</p>
+              </article>
+            `
+          })
+          .join('')}</div>`
+      }
+
+      const renderModelComparison = () => {
+        if (!state.modelComparison) return '<div class="empty">Compare Requirement shapes to expose the unresolved boundary.</div>'
+        return `
+          <p>${escapeHtml(state.modelComparison.question)}</p>
+          <div class="cards">
+            ${state.modelComparison.options
+              .map(
+                (option) => `
+                  <article class="card model-option ${option.id === 'hybrid' ? 'recommended' : ''}">
+                    <h3>${escapeHtml(option.name)} ${option.id === 'hybrid' ? statePill('prototype candidate') : ''}</h3>
+                    <h4>Requirement nodes</h4>
+                    <ul>${option.shape.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+                    ${
+                      option.dimensions
+                        ? `<h4>Evaluator dimensions</h4><ul>${option.dimensions.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+                        : ''
+                    }
+                    <p><strong>Strength:</strong> ${escapeHtml(option.strength)}</p>
+                    <p><strong>Risk:</strong> ${escapeHtml(option.risk)}</p>
+                  </article>
+                `,
+              )
+              .join('')}
+          </div>
+          <p><strong>Recorded preference:</strong> ${escapeHtml(state.selectedRequirementShape || 'none — comparison only')}</p>
+        `
+      }
+
+      const renderMeasurementLineage = () => {
+        const measures = state.measureDefinitions.length
+          ? state.measureDefinitions.map((item) => item.name).join(', ')
+          : 'None'
+        const protocols = state.measurementProtocols.length
+          ? state.measurementProtocols.map((item) => item.name).join(', ')
+          : 'None'
+        const observations = state.observations.length
+          ? state.observations.map((item) => `${item.value} ${item.unit}`).join(', ')
+          : 'None'
+        const assertions = state.derivedAssertions.length
+          ? state.derivedAssertions.map((item) => `${item.concept}: ${item.value} ${item.unit}`).join(', ')
+          : 'None'
+        const statuses = state.targetStatuses.length
+          ? state.targetStatuses.map((item) => `${item.targetId}: ${item.status}`).join(', ')
+          : 'None'
+        return `
+          <div class="lineage">
+            <div class="lineage-node"><h4>Measure</h4><p>${escapeHtml(measures)}</p></div>
+            <div class="lineage-node"><h4>Protocol</h4><p>${escapeHtml(protocols)}</p></div>
+            <div class="lineage-node"><h4>Observation</h4><p>${escapeHtml(observations)}</p></div>
+            <div class="lineage-node"><h4>Derived assertion</h4><p>${escapeHtml(assertions)}</p></div>
+            <div class="lineage-node"><h4>Target Status</h4><p>${escapeHtml(statuses)}</p></div>
+          </div>
+          ${
+            state.decisions.length
+              ? `<div class="cards" style="margin-top: 10px">${state.decisions
+                  .map(
+                    (decision) => `<article class="card"><h4>${escapeHtml(decision.outcome)}</h4><p>${escapeHtml(decision.reason)}</p><div class="id">${escapeHtml(decision.id)}</div></article>`,
+                  )
+                  .join('')}</div>`
+              : ''
+          }
+        `
+      }
+
+      const renderGraph = () => `
+        <div class="cards">
+          ${state.definitions.goals
+            .map((goal) => {
+              const targets = state.definitions.targets.filter((target) => target.goalIds.includes(goal.id))
+              const targetIds = targets.map((target) => target.id)
+              const requirements = state.definitions.requirements.filter((requirement) =>
+                requirement.targetIds.some((targetId) => targetIds.includes(targetId)),
+              )
+              return `
+                <article class="card">
+                  <div class="eyebrow">Goal</div>
+                  <h3>${escapeHtml(goal.name)}</h3>
+                  <p>${escapeHtml(goal.note)}</p>
+                  <h4>Development Targets</h4>
+                  <ul>${targets.map((target) => `<li>${escapeHtml(target.name)} <span class="id">(${escapeHtml(target.kind)})</span></li>`).join('')}</ul>
+                  <h4>Training Requirements</h4>
+                  <ul>${requirements.map((requirement) => `<li>${escapeHtml(requirement.name)}</li>`).join('')}</ul>
+                </article>
+              `
+            })
+            .join('')}
+        </div>
+      `
+
+      const renderState = () => {
+        const duplicateActivityIds = state.activities.length - new Set(state.activities.map((item) => item.id)).size
+        const view = document.querySelector('#state-view')
+        view.innerHTML = `
+          <div class="change-callout">
+            <strong>${escapeHtml(state.lastEvent.title)}</strong>
+            ${escapeHtml(state.lastEvent.detail)}
+          </div>
+
+          <div class="summary-grid">
+            <div class="summary-card"><strong>${state.activities.length}</strong><span>unique planned activities</span></div>
+            <div class="summary-card"><strong>${state.coverageAssertions.length}</strong><span>qualified relationships</span></div>
+            <div class="summary-card"><strong>${state.evaluations.length}</strong><span>native evaluations</span></div>
+            <div class="summary-card"><strong>${duplicateActivityIds}</strong><span>duplicate activity identities</span></div>
+          </div>
+
+          <div class="section">
+            <h2>The typed graph</h2>
+            <p class="muted">Definitions and links are stable; planned work remains a separate source of facts.</p>
+            ${renderGraph()}
+          </div>
+
+          <div class="section">
+            <h2>One Prescription truth, many qualified reasons</h2>
+            ${renderActivities()}
+          </div>
+
+          <div class="section">
+            <h2>Requirement evaluations</h2>
+            ${renderEvaluations()}
+          </div>
+
+          <div class="section">
+            <h2>Hypertrophy Requirement-shape comparison</h2>
+            ${renderModelComparison()}
+          </div>
+
+          <div class="section">
+            <h2>Measurement and assessment lineage</h2>
+            ${renderMeasurementLineage()}
+          </div>
+
+          <div class="section">
+            <h2>Recent domain events</h2>
+            ${
+              state.eventLog.length
+                ? `<ul>${state.eventLog.slice(-8).map((event) => `<li><strong>${escapeHtml(event.title)}</strong> — ${escapeHtml(event.detail)}</li>`).join('')}</ul>`
+                : '<div class="empty">No actions yet.</div>'
+            }
+          </div>
+
+          <details>
+            <summary>Inspect the complete plain-object state</summary>
+            <pre>${escapeHtml(JSON.stringify(state, null, 2))}</pre>
+          </details>
+        `
+      }
+
+      const dispatch = (type) => {
+        state = TrainingModelPrototype.reduce(state, type)
+        renderState()
+      }
+
+      document.addEventListener('click', (event) => {
+        const actionButton = event.target.closest('[data-action]')
+        if (actionButton) {
+          completedSteps = new Set()
+          dispatch(actionButton.dataset.action)
+          renderScenarios()
+          return
+        }
+
+        const scenarioButton = event.target.closest('[data-scenario]')
+        if (scenarioButton) {
+          activeScenarioId = scenarioButton.dataset.scenario
+          completedSteps = new Set()
+          state = TrainingModelPrototype.initialState()
+          state.lastEvent = {
+            title: 'Walkthrough reset',
+            detail: `Ready for: ${scenarios.find((scenario) => scenario.id === activeScenarioId).title}`,
+          }
+          renderScenarios()
+          renderState()
+          return
+        }
+
+        const scenarioAction = event.target.closest('[data-scenario-action]')
+        if (scenarioAction) {
+          const stepIndex = Number(scenarioAction.dataset.stepIndex)
+          dispatch(scenarioAction.dataset.scenarioAction)
+          completedSteps.add(stepIndex)
+          renderScenarios()
+        }
+      })
+
+      renderFreePlay()
+      renderScenarios()
+      renderState()
+    </script>
+  </body>
+</html>
